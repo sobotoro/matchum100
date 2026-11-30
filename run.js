@@ -14,7 +14,7 @@
    race/state         {rid, st lobby|run|end|off, seed, at 출발 시각(서버 ms), paid}   ← 선생님만
    race/p/학번         {rid, n 이름, x 위치, y, s 비틀, q 문제 푸는 중, pen 기록에 더할 벌점(예전 방식, 지금은 0), pw 문 앞에서 멈춘 벌점 초, ok 정답 수, done, tm 도착 시간}  ← 학생 자기 것만
    ========================================================= */
-const RUN_V="20261127g";
+const RUN_V="20261201a";
 const RUN_ATLAS_KEYS=["idle1","idle2","idle3","idle4","walk1","walk2","walk3","walk4","walk5","walk6","walk7","walk8","walk9","walk10","run1","run2","run3","run4","run5","run6","run7","run8","run9","run10","jump1","jump2","jump3","jump4","jump5","jump6","jump7","hurt1","hurt2","hurt3","hurt4","hurt5","hurt6","hurt7","hurt8","hurt9","hurt10","hurt11","hurt12","stop1","stop2","stop3","stop4","stop5","stop6","stop7","stop8","stop9","stop10","stop11"];
 const RUN_DEF={runOpen:true,runMax:3,runQuizT:1,runPerfT:1,runLock:true,runFrom:"09:00",runTo:"12:10",runCoin:2,runCoinMax:5,runGate:120,runPen:3,runPrize:"10,8,6,4,2",runLen:1000,runDiff:"normal",runSound:true,runBoardEp:0,runHill:3,runFork:250,runAuto:true,runAutoT:"08:45,12:45,15:00,18:00",runAutoLead:10,runAutoMin:5};
 let RACE={},RUN_OFF=0,runLoading=null,runStateSig="",runTMsg="";
@@ -25,7 +25,7 @@ function runTimes(v){return [...new Set(String(v==null?RUN_DEF.runAutoT:v).split
 function runNum(x){const n=+x;return isFinite(n)&&n>0?Math.round(n*100)/100:0}
 function runCfg(){
   const c={...RUN_DEF,...CFG};
-  return {open:c.runOpen!==false,max:Math.max(1,+c.runMax||3),quizT:Math.max(0,+c.runQuizT||0),perfT:Math.max(0,+c.runPerfT||0),
+  return {open:c.runOpen!==false,max:Math.max(1,Math.min(10,+c.runMax||3)),quizT:Math.max(1,Math.min(5,+c.runQuizT||1)),perfT:Math.max(0,Math.min(5,+c.runPerfT||0)),
     lockOn:c.runLock!==false,from:c.runFrom||"09:00",to:c.runTo||"12:10",coin:Math.max(0,+c.runCoin||0),coinMax:Math.max(0,+c.runCoinMax||0),
     gateEvery:Math.max(60,+c.runGate||120),pen:Math.max(0,+c.runPen||0),len:[500,800,1000,1500,2000].includes(+c.runLen)?+c.runLen:1000,diff:["easy","normal","hard","crazy"].includes(c.runDiff)?c.runDiff:"normal",sound:c.runSound!==false,hill:[0,1,2,3,4].includes(+c.runHill)?+c.runHill:3,fork:[0,120,250].includes(+c.runFork)?+c.runFork:250,ep:Math.max(0,+c.runBoardEp||0),
     auto:{on:c.runAuto!==false,times:runTimes(c.runAutoT),lead:[10,5,3].includes(+c.runAutoLead)?+c.runAutoLead:10,min:Math.max(2,Math.min(30,Math.round(+c.runAutoMin||5)))},
@@ -34,7 +34,8 @@ function runCfg(){
 const runNow=()=>Date.now()+RUN_OFF;
 function runDay(){const r=(ME&&ME.run)||{};return r.d===today()?r:{d:today(),used:0,coin:0}}
 function runQuizDone(){const q=ME&&ME.quiz;return !!(q&&q.date===today()&&q.state==="완료")}
-function runEarned(){if(!runQuizDone())return 0;const q=ME.quiz,c=runCfg();return c.quizT+(+q.total>0&&+q.right===+q.total?c.perfT:0)}
+function runEarned(){if(!runQuizDone())return 0;const q=ME.quiz,c=runCfg();if(+q.below)return 0;   // 기준 점수보다 낮으면 티켓도 없어요
+  return c.quizT+(+q.total>0&&+q.right===+q.total?c.perfT:0)}
 function runLeft(){const c=runCfg();return Math.max(0,Math.min(c.max,runEarned())-(+runDay().used||0))}
 /* 잠금 시간은 학생 기기 시계가 아니라 Firebase 서버 시간(한국 시간)으로 판단해요.
    기기 시계가 틀리거나, 기기에 따라 시각이 '오후 12:58'처럼 표시되어도 잠금이 풀리지 않아요. */
@@ -55,6 +56,7 @@ function runBlock(){
   if(!c.open)return "선생님이 게임을 닫아 두었어요.";
   if(runLocked())return `수업 시간(${c.from}~${c.to})에는 게임을 쉬어요.`;
   if(!runQuizDone())return "오늘의 퀴즈를 끝내면 티켓이 생겨요!";
+  if(+ME.quiz.below&&!(+runDay().used||0))return `오늘의 퀴즈가 기준 점수(${+ME.quiz.below}점)보다 낮아서 오늘은 티켓이 없어요. 내일 또 도전해요!`;
   if(runLeft()<=0){const used=+runDay().used||0,q=ME.quiz;
     if(used>=c.max)return "오늘은 다 달렸어요. 내일 또 만나요!";
     return "티켓을 다 썼어요."+(c.perfT&&!(+q.total>0&&+q.right===+q.total)?" 퀴즈 만점이면 1장 더 받아요!":"")}
@@ -296,7 +298,7 @@ function runTeacherHtml(){
     <h3 class="run-h">⚙️ 설정</h3>
     ${tGrp("r-time","🕘","이용 시간 · 티켓",runSumTime(c),
       tSub("수업 시간 잠금",`${ck("runLockIn",c.lockOn,"수업 시간에는 잠금 (평일)")}<label class="t-field">잠금 시작<input type="time" id="runFromIn" value="${esc(c.from)}"></label><label class="t-field">잠금 끝<input type="time" id="runToIn" value="${esc(c.to)}"></label>`,"평일 이 시간에는 혼자 연습을 쉬어요. 자동 대결도 이 시간은 건너뛰어요.")+
-      tSub("티켓",`<label class="t-field">하루 최대 판수${opt("runMaxIn",c.max,[[1,"1판"],[2,"2판"],[3,"3판"],[4,"4판"],[5,"5판"]])}</label><label class="t-field">퀴즈를 끝내면 티켓${opt("runQuizTIn",c.quizT,[[1,"1장"],[2,"2장"],[3,"3장"]])}</label><label class="t-field">만점이면 티켓 더${opt("runPerfTIn",c.perfT,[[0,"없음"],[1,"1장"],[2,"2장"]])}</label>`,"오늘의 퀴즈를 끝내면 티켓이 생겨요. 한 판에 1장."))}
+      tSub("티켓",`<label class="t-field">하루 최대 판수${opt("runMaxIn",c.max,[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n+"판"]))}</label><label class="t-field">퀴즈를 끝내면 티켓${opt("runQuizTIn",c.quizT,[1,2,3,4,5].map(n=>[n,n+"장"]))}</label><label class="t-field">만점이면 티켓 더${opt("runPerfTIn",c.perfT,[[0,"없음"],...[1,2,3,4,5].map(n=>[n,n+"장"])])}</label>`,"오늘의 퀴즈를 끝내면 티켓이 생겨요. 한 판에 1장. 기준 점수(퀴즈 코인·은행 칸)보다 낮으면 티켓이 없어요. 하루 최대 판수보다 많이는 못 달려요."))}
     ${tGrp("r-solo","🏃","혼자 연습",runSumSolo(c),
       tSub("",`<label class="t-field">난이도${opt("runDiffIn",c.diff,[["easy","쉬움 (예전과 같아요)"],["normal","보통"],["hard","어려움"],["crazy","아주 어려움"]])}</label><label class="t-field">퀴즈 문 간격${opt("runGateIn",c.gateEvery,[[80,"80m마다"],[120,"120m마다"],[200,"200m마다"]])}</label><label class="t-field"><span class="tf-l">한 판 최대 코인 <small>먹은 만큼</small></span><input type="number" inputmode="decimal" min="0" step="any" id="runCoinIn" value="${c.coin}"></label><label class="t-field">하루 최대 코인<input type="number" inputmode="decimal" min="0" step="any" id="runCoinMaxIn" value="${c.coinMax}"></label>`,"먹은 코인만큼 받아요(한 판·하루 최대까지)."))}
     ${tGrp("r-race","🏁","대결",runSumRace(c),
@@ -318,7 +320,7 @@ function runTeacherBind(){
     const v={runSound:$("#runSoundIn").checked,runLock:$("#runLockIn").checked,runFrom:$("#runFromIn").value||"09:00",runTo:$("#runToIn").value||"12:10",
       runMax:+$("#runMaxIn").value,runQuizT:+$("#runQuizTIn").value,runPerfT:+$("#runPerfTIn").value,runCoin:runNum($("#runCoinIn").value),runCoinMax:runNum($("#runCoinMaxIn").value),
       runGate:+$("#runGateIn").value,runPen:+$("#runPenIn").value,runLen:+$("#runLenIn").value,runDiff:$("#runDiffIn").value,runHill:+$("#runHillIn").value,runFork:+$("#runForkIn").value,runAuto:$("#runAutoIn").checked,runAutoT:runTimes($("#runAutoTIn").value).join(","),runAutoLead:+$("#runAutoLeadIn").value,runAutoMin:+$("#runAutoMinIn").value,runPrize:[0,1,2,3,4].map(i=>runNum($("#runPz"+i).value)).join(",")};
-    act($("#runSave"),m,()=>R("config").update(v)).then(ok=>{if(ok){say("달리기 설정을 저장했어요.");renderRun()}})};
+    act($("#runSave"),m,()=>R("config").update(v).then(()=>{CFG={...CFG,...v}})).then(ok=>{if(ok){say("달리기 설정을 저장했어요.");const bb=$("#runBar");if(bb)bb.classList.remove("dirty");renderRun()}})};
   const b=id=>$("#"+id);
   if(b("runTabTg"))b("runTabTg").onclick=()=>{const on=!runCfg().open;
     if(!on&&runRaceState()&&runRaceState().st!=="off"&&!confirm("대결방이 열려 있어요. 달리기 탭을 숨기면 학생들이 게임 화면에서 나가요. 숨길까요?"))return;

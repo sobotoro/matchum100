@@ -931,7 +931,7 @@ function renderStart(){
     <p class="kind">오늘의 도전 · ${md(today())}</p>
     <h2>${subjTitle(c)} 퀴즈 ${n}문제</h2>
     <p class="t-help">하루에 한 번만 도전할 수 있어요. 시작하면 끝까지 풀어야 해요.</p>
-    <ul class="rules">${tline?`<li>${tline} 안에 골라야 해요. 시간이 지나면 틀린 것으로 쳐요.</li>`:""}${(()=>{const r=reviewQs(n).length;return r?`<li class="review-rule">🔁 예전에 틀린 문제 <b>${r}문제</b>가 맨 앞에 나와요. 이번에 맞히면 다음부터는 안 나와요.</li>`:""})()}<li>맞힌 문제마다 <b>${fmt(CFG.coinPer)}코인</b></li>${tl&&+CFG.fastBonus?`<li>${+CFG.fastSec||5}초 안에 맞히면 번개 보너스 <b>+${fmt(CFG.fastBonus)}코인</b></li>`:""}<li>모두 맞히면 보너스 <b>${fmt(CFG.bonus)}코인</b></li>${passPct()?`<li class="pass-rule"><b>기준 점수 ${passPct()}점</b>: ${takeN()}문제 중 <b>${passNeed(takeN())}문제 이상</b> 맞혀야 코인을 받아요. 기준 점수보다 낮으면 이번에는 코인이 없어요.</li>`:""}<li>받은 코인은 지갑에 들어가요. 저금하거나 주식을 사거나 상점에서 쓸 수 있어요.</li></ul>
+    <ul class="rules">${tline?`<li>${tline} 안에 골라야 해요. 시간이 지나면 틀린 것으로 쳐요.</li>`:""}${(()=>{const r=reviewQs(n).length;return r?`<li class="review-rule">🔁 예전에 틀린 문제 <b>${r}문제</b>가 맨 앞에 나와요. 이번에 맞히면 다음부터는 안 나와요.</li>`:""})()}<li>맞힌 문제마다 <b>${fmt(CFG.coinPer)}코인</b></li>${tl&&+CFG.fastBonus?`<li>${+CFG.fastSec||5}초 안에 맞히면 번개 보너스 <b>+${fmt(CFG.fastBonus)}코인</b></li>`:""}<li>모두 맞히면 보너스 <b>${fmt(CFG.bonus)}코인</b></li>${passPct()?`<li class="pass-rule"><b>기준 점수 ${passPct()}점</b>: ${takeN()}문제 중 <b>${passNeed(takeN())}문제 이상</b> 맞혀야 코인을 받아요. 기준 점수보다 낮으면 이번에는 코인과 달리기 티켓이 없어요.</li>`:""}<li>받은 코인은 지갑에 들어가요. 저금하거나 주식을 사거나 상점에서 쓸 수 있어요.</li></ul>
     <p class="msg" id="startMsg" role="status"></p>
     <div class="actions"><button type="button" class="primary" id="goBtn" ${n?"":"disabled"}>도전 시작</button></div>
   </article>`;
@@ -949,7 +949,7 @@ function renderDoneOnly(qz){
   $("#stage").innerHTML=`<article class="card">
     <p class="kind">오늘의 도전 · ${md(today())}</p>
     <h2>오늘 도전은 끝났어요</h2>
-    <p class="t-help">${qz.total?(qz.below?`${qz.total}문제 중 ${qz.right}문제를 맞혔어요. 기준 점수 ${qz.below}점보다 낮아서 코인은 없었어요. `:`${qz.total}문제 중 ${qz.right}문제를 맞혀서 ${fmt(qz.coins)}코인을 받았어요. `):""}내일 또 도전할 수 있어요. 그동안 오답 노트로 연습해 보세요.</p>
+    <p class="t-help">${qz.total?(qz.below?`${qz.total}문제 중 ${qz.right}문제를 맞혔어요. 기준 점수 ${qz.below}점보다 낮아서 코인과 달리기 티켓은 없었어요. `:`${qz.total}문제 중 ${qz.right}문제를 맞혀서 ${fmt(qz.coins)}코인을 받았어요. `):""}내일 또 도전할 수 있어요. 그동안 오답 노트로 연습해 보세요.</p>
   </article>`;
 }
 function resumeChallenge(qz){
@@ -1055,7 +1055,7 @@ function renderEnd(){
     <div class="score"><div class="score-num">${score}점${score>=80?CIRCLE.replace('class="mark"','class=""'):""}</div>
       <div class="score-txt"><strong>${total}문제 중 ${right}문제 맞혔어요</strong>
       ${avg?`<span class="empty">한 문제 평균 ${avg.toFixed(1)}초${lateN?` · 시간 초과 ${lateN}문제`:""}</span>`:""}
-      ${ch?`${Q.below?`<p class="earned below">기준 점수 ${Q.below}점보다 낮아서 이번에는 코인이 없어요</p>`:`<p class="earned">+${fmt(Q.coins||0)}코인을 지갑에 넣었어요</p>`}<span class="empty">내일 또 도전할 수 있어요.</span>${typeof runLeft==="function"&&runLeft()>0?`<p class="run-ticket">🎫 달리기 티켓 ${runLeft()}장을 받았어요! <a href="#run">달리러 가기 →</a></p>`:""}`:""}</div></div>
+      ${ch?`${Q.below?`<p class="earned below">기준 점수 ${Q.below}점보다 낮아서 이번에는 코인과 달리기 티켓이 없어요</p>`:`<p class="earned">+${fmt(Q.coins||0)}코인을 지갑에 넣었어요</p>`}<span class="empty">내일 또 도전할 수 있어요.</span>${typeof runLeft==="function"&&runLeft()>0?`<p class="run-ticket">🎫 달리기 티켓 ${runLeft()}장을 받았어요! <a href="#run">달리러 가기 →</a></p>`:""}`:""}</div></div>
     ${wrong.length?`<p class="kind">다시 보기</p>`:""}
     ${list}
     <div class="actions">
@@ -1468,7 +1468,7 @@ function renderTeacher(){
       tSub("번개 보너스",`<label class="t-field" for="cFastB"><span class="tf-l">번개 보너스 <small>코인 · 0이면 끔</small></span><input type="number" id="cFastB" min="0" step="1" value="${esc(+c.fastBonus||0)}"></label><label class="t-field" for="cFastS">번개 기준${sel("cFastS",[[3,"3초 안에 맞히면"],[5,"5초 안에 맞히면"],[7,"7초 안에 맞히면"],[10,"10초 안에 맞히면"]],+c.fastSec||5)}</label>`,"제한 시간이 있을 때만, 정해진 초 안에 맞히면 더 줘요.")+
       tSub("안내",`<label class="t-field" for="cNote"><span class="tf-l">학생에게 보여 줄 안내 문구 <small>퀴즈 화면 맨 위</small></span><input type="text" id="cNote" maxlength="80" value="${esc(c.note)}" placeholder="예: 이번 주는 5~7일차예요."></label>`,"",'wide'))}
     ${tGrp("coin","🪙","퀴즈 코인 · 은행",tSumCoin(),
-      tSub("오늘의 도전 코인",`<label class="t-field" for="cPer">맞힌 문제당<input type="number" id="cPer" min="0" step="1" value="${esc(c.coinPer)}"></label><label class="t-field" for="cBonus">만점 보너스<input type="number" id="cBonus" min="0" step="1" value="${esc(c.bonus)}"></label><label class="t-field" for="cPass"><span class="tf-l">기준 점수 <small>점 · 0이면 끔</small></span><input type="number" id="cPass" min="0" max="100" step="5" inputmode="numeric" value="${esc(+c.passPct||0)}"></label>`,"점수(맞힌 문제 ÷ 문제 수 × 100)가 기준 점수보다 낮으면 그날 코인(번개·만점 포함)이 없어요. 달리기 티켓은 그대로예요.")+
+      tSub("오늘의 도전 코인",`<label class="t-field" for="cPer">맞힌 문제당<input type="number" id="cPer" min="0" step="1" value="${esc(c.coinPer)}"></label><label class="t-field" for="cBonus">만점 보너스<input type="number" id="cBonus" min="0" step="1" value="${esc(c.bonus)}"></label><label class="t-field" for="cPass"><span class="tf-l">기준 점수 <small>점 · 0이면 끔</small></span><input type="number" id="cPass" min="0" max="100" step="5" inputmode="numeric" value="${esc(+c.passPct||0)}"></label>`,"점수(맞힌 문제 ÷ 문제 수 × 100)가 기준 점수보다 낮으면 그날 코인(번개·만점 포함)과 달리기 티켓이 없어요.")+
       tSub("은행",`<label class="t-field" for="cRate"><span class="tf-l">은행 금리 <small>1주일 이율 %</small></span><input type="number" id="cRate" min="0" max="50" step="0.05" value="${esc(c.rate)}"></label>`,"매주 월요일 이자. 한국은행 기준금리(연 3.00%, 2026년 10월 22일 동결)를 1주일 이율로 써요."))}
     ${tGrp("stock","📈","주식 수수료",tSumStock(),
       tSub("사고팔 때",`<label class="t-field" for="cFeeRate"><span class="tf-l">수수료율 <small>% · 0~10</small></span><input type="number" id="cFeeRate" min="0" max="10" step="0.1" inputmode="decimal" value="${esc(+c.feeRate||0)}"></label><label class="t-field" for="cFeeMin"><span class="tf-l">최소 수수료 <small>코인</small></span><input type="number" id="cFeeMin" min="0" step="0.5" inputmode="decimal" value="${esc(c.feeMin??1)}"></label>`,"거래 금액 × 수수료율 (최소 수수료보다 적으면 최소 수수료). 0%면 수수료 없음.")+
