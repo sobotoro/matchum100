@@ -763,37 +763,36 @@ function renderBanScreen(){
     <p class="ban-until">🗓️ ${banUntilTxt(b)}</p>
     <p class="t-help">그동안 공책과 학습지로 공부해요. 지갑·은행·주식과 기록은 그대로 있어요. 은행 이자는 다시 들어오면 밀린 만큼 들어와요.</p></article>`;
 }
-let banMsg="",banPick=new Set();
+let banMsg="",banRow=null;
+function banFieldsHtml(p){return `<label class="t-field" for="${p}Sc">범위<select id="${p}Sc"><option value="all">사이트 전체 (로그인하면 정지 화면만)</option><option value="game">달리기만 (퀴즈·은행·주식은 그대로)</option></select></label>
+      <label class="t-field" for="${p}Days">기간<select id="${p}Days">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n===1?"1일 (오늘 하루)":n===2?"2일 (내일까지)":n===7?"7일 (1주일)":n+"일"}</option>`).join("")}<option value="0">선생님이 풀 때까지</option></select></label>
+      <label class="t-field" for="${p}Why"><span class="tf-l">학생에게 보여 줄 이유 <small>선택</small></span><input type="text" id="${p}Why" maxlength="40" placeholder="예: 종이 학습지 먼저 끝내고 와요"></label>`}
+/* 학생들 정지하기 (줄의 ⛔ 정지, 여러 명 선택 바에서 같이 써요) */
+function banApply(ks,p,btn,msgEl,done){
+  ks=ks.filter(k=>STUDENTS[k]);if(!ks.length)return;
+  const sc=$("#"+p+"Sc").value,days=+$("#"+p+"Days").value,why=$("#"+p+"Why").value.trim().slice(0,40),until=banUntil(days);
+  const names=ks.map(k=>STUDENTS[k].name).join(", ");
+  if(!confirm(`${names} 학생을 ${sc==="all"?"사이트 전체":"달리기만"} ${days?days+"일":"선생님이 풀 때까지"} 정지할까요?`))return;
+  act(btn,msgEl,async()=>{const u={};ks.forEach(k=>u[k]={sc,until,why,t:SV.TIMESTAMP});await R("ban").update(u)})
+    .then(ok=>{if(ok){banMsg=`${names} 학생을 정지했어요 (${sc==="all"?"사이트 전체":"달리기만"}, ${banUntilTxt({until})}).`;done&&done();renderTeacher()}});
+}
+function banLift(ks,btn,msgEl,done){
+  ks=ks.filter(k=>BAN[k]);if(!ks.length)return;const names=ks.map(k=>(STUDENTS[k]||{}).name||k).join(", ");
+  act(btn,msgEl,async()=>{const u={};ks.forEach(k=>u[k]=null);await R("ban").update(u)}).then(ok=>{if(ok){banMsg=`${names} 학생의 정지를 풀었어요.`;done&&done();renderTeacher()}});
+}
 function banTeacherHtml(studs){
   const on=studs.filter(([k])=>banOn(BAN[k]));
-  return `<div class="t-sec ban-sec" id="banSec"><h3>⛔ 사용 정지</h3>
-    <p class="t-help">고른 학생이 정해진 동안 사이트 전체 또는 달리기만 못 쓰게 해요. 기간이 끝나면 저절로 풀려요. 지갑·기록은 그대로예요.</p>
+  return `<div class="t-sec ban-sec" id="banSec"><h3>⛔ 정지 중인 학생 ${on.length?`(${on.length}명)`:""}</h3>
+    <p class="t-help">정지는 표에서 학생 줄의 '⛔ 정지'를 누르거나, 왼쪽 칸을 체크해 여러 명을 한꺼번에 해요. 기간이 끝나면 저절로 풀리고, 지갑·기록은 그대로예요.</p>
     ${on.length?`<ul class="ban-list">${on.map(([k,s])=>{const b=BAN[k];return `<li><span><b>${esc(k)} ${esc(s.name)}</b> <span class="ban-sc ${b.sc}">${b.sc==="all"?"사이트 전체":"달리기만"}</span> <small>${banUntilTxt(b)}${b.why?` · ${esc(b.why)}`:""}</small></span><button type="button" class="ghost" data-unban="${esc(k)}">정지 풀기</button></li>`}).join("")}</ul>`:`<p class="empty">지금 정지된 학생이 없어요.</p>`}
-    <fieldset class="ban-pick"><legend>정지할 학생 고르기 <small>${banPick.size?`${banPick.size}명 골랐어요`:"여러 명 고를 수 있어요"}</small></legend>
-      ${studs.map(([k,s])=>`<label class="inline ban-st${banOn(BAN[k])?" on":""}"><input type="checkbox" data-banpick="${esc(k)}" ${banPick.has(k)?"checked":""}> ${esc(String(s.num||k.split("-").pop()))}번 ${esc(s.name)}</label>`).join("")||`<span class="empty">학생이 없어요.</span>`}
-    </fieldset>
-    <div class="row2">
-      <label class="t-field" for="banSc">범위<select id="banSc"><option value="all">사이트 전체 (로그인하면 정지 화면만)</option><option value="game">달리기만 (퀴즈·은행·주식은 그대로)</option></select></label>
-      <label class="t-field" for="banDays">기간<select id="banDays">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n===1?"1일 (오늘 하루)":n===2?"2일 (내일까지)":n===7?"7일 (1주일)":n+"일"}</option>`).join("")}<option value="0">선생님이 풀 때까지</option></select></label>
-      <label class="t-field" for="banWhy"><span class="tf-l">학생에게 보여 줄 이유 <small>선택</small></span><input type="text" id="banWhy" maxlength="40" placeholder="예: 종이 학습지 먼저 끝내고 와요"></label>
-    </div>
-    <div class="actions"><button type="button" class="primary" id="banGo">정지하기</button>${banPick.size?`<button type="button" class="ghost" id="banClr">고른 학생 지우기</button>`:""}</div>
     <p class="msg" id="banMsg" role="status">${esc(banMsg)}</p></div>`;
 }
 function banBind(){
-  const sec=$("#banSec");if(!sec)return;const m=$("#banMsg");
-  sec.querySelectorAll("[data-banpick]").forEach(c=>c.onchange=()=>{const k=c.dataset.banpick;if(c.checked)banPick.add(k);else banPick.delete(k);const l=sec.querySelector("legend small");if(l)l.textContent=banPick.size?`${banPick.size}명 골랐어요`:"여러 명 고를 수 있어요"});
-  const clr=$("#banClr");if(clr)clr.onclick=()=>{banPick.clear();banMsg="";renderTeacher()};
-  $("#banGo").onclick=()=>{
-    const ks=[...banPick].filter(k=>STUDENTS[k]);if(!ks.length){m.className="msg err";m.textContent="정지할 학생을 골라 주세요.";return}
-    const sc=$("#banSc").value,days=+$("#banDays").value,why=$("#banWhy").value.trim().slice(0,40),until=banUntil(days);
-    const names=ks.map(k=>STUDENTS[k].name).join(", ");
-    if(!confirm(`${names} 학생을 ${sc==="all"?"사이트 전체":"달리기만"} ${days?days+"일":"선생님이 풀 때까지"} 정지할까요?`))return;
-    act($("#banGo"),m,async()=>{const u={};ks.forEach(k=>u[k]={sc,until,why,t:SV.TIMESTAMP});await R("ban").update(u)})
-      .then(ok=>{if(ok){banMsg=`${names} 학생을 정지했어요 (${sc==="all"?"사이트 전체":"달리기만"}, ${banUntilTxt({until})}).`;banPick.clear();renderTeacher()}});
-  };
-  sec.querySelectorAll("[data-unban]").forEach(b=>b.onclick=()=>{const k=b.dataset.unban,n=(STUDENTS[k]||{}).name||k;
-    act(b,m,()=>R("ban/"+k).remove()).then(ok=>{if(ok){banMsg=`${n} 학생의 정지를 풀었어요.`;renderTeacher()}})});
+  const m=$("#banMsg");
+  document.querySelectorAll("[data-unban]").forEach(b=>b.onclick=()=>banLift([b.dataset.unban],b,m||$("#banRMsg")));
+  document.querySelectorAll("[data-banrow]").forEach(b=>b.onclick=()=>{const k=b.dataset.banrow;banRow=banRow===k?null:k;banMsg="";renderTeacher();const r=$("#banRowForm");if(r)r.scrollIntoView({block:"nearest"})});
+  const go=$("#banRGo");if(go)go.onclick=()=>banApply([banRow],"banR",go,$("#banRMsg"),()=>{banRow=null});
+  const cx=$("#banRX");if(cx)cx.onclick=()=>{banRow=null;renderTeacher()};
 }
 /* ---------- 탭 ---------- */
 const TABS=["quiz","run","bank","stock","shop","class","board","rooms","me","teacher"];
@@ -1569,7 +1568,7 @@ function renderTeacher(){
   <article class="card" id="tStudCard">
     <h3>👥 학생 (${studs.length}명)</h3>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>지갑</th><th>은행</th><th>주식</th><th>퀴즈</th><th>오늘</th><th></th></tr></thead><tbody>
-    ${studs.map(([k,s])=>`<tr class="${k===selKey?"picked":""}"><td>${esc(k)}</td><td>${esc(s.name)}${banOn(BAN[k])?` <small class="ban-b">⛔ ${BAN[k].sc==="all"?"전체":"달리기"}</small>`:""}${timeX(s)!==1?` <small class="tx">${timeX(s)?`⏱×${timeX(s)}`:"⏱없음"}</small>`:""}</td><td>${fmt(s.wallet)}</td><td>${fmt(s.bank)}</td><td>${fmt(valueOf(s))}</td><td>${+s.qCount||0}회</td><td>${s.quiz&&s.quiz.date===today()?(s.quiz.state==="완료"?`${s.quiz.right}/${s.quiz.total}`:"푸는 중"):"-"}</td><td><button type="button" class="ghost" data-pick="${esc(k)}" aria-expanded="${k===selKey}">${k===selKey?"접기 ▲":"수정·리셋"}</button></td></tr>${k===selKey?`<tr class="edit-row"><td colspan="8">${editHtml(k,s)}</td></tr>`:""}`).join("")||`<tr><td colspan="8" class="empty">아직 들어온 학생이 없어요.</td></tr>`}
+    ${studs.map(([k,s])=>`<tr class="${k===selKey?"picked":""}"><td>${esc(k)}</td><td>${esc(s.name)}${banOn(BAN[k])?` <small class="ban-b">⛔ ${BAN[k].sc==="all"?"전체":"달리기"}</small>`:""}${timeX(s)!==1?` <small class="tx">${timeX(s)?`⏱×${timeX(s)}`:"⏱없음"}</small>`:""}</td><td>${fmt(s.wallet)}</td><td>${fmt(s.bank)}</td><td>${fmt(valueOf(s))}</td><td>${+s.qCount||0}회</td><td>${s.quiz&&s.quiz.date===today()?(s.quiz.state==="완료"?`${s.quiz.right}/${s.quiz.total}`:"푸는 중"):"-"}</td><td><span class="row-acts"><button type="button" class="ghost" data-pick="${esc(k)}" aria-expanded="${k===selKey}">${k===selKey?"접기 ▲":"수정·리셋"}</button>${banOn(BAN[k])?`<button type="button" class="ghost ban-on" data-unban="${esc(k)}" title="${esc(banUntilTxt(BAN[k]))}">⛔ 정지 풀기</button>`:`<button type="button" class="ghost ban-btn" data-banrow="${esc(k)}" aria-expanded="${k===banRow}">${k===banRow?"⛔ 닫기":"⛔ 정지"}</button>`}</span></td></tr>${k===banRow&&!banOn(BAN[k])?`<tr class="edit-row ban-row"><td colspan="8"><div class="ban-form" id="banRowForm"><b>⛔ ${esc(k)} ${esc(s.name)} 정지하기</b><div class="row2">${banFieldsHtml("banR")}</div><div class="actions"><button type="button" class="primary danger" id="banRGo">정지하기</button><button type="button" class="ghost" id="banRX">취소</button></div><p class="msg" id="banRMsg" role="status"></p></div></td></tr>`:""}${k===selKey?`<tr class="edit-row"><td colspan="8">${editHtml(k,s)}</td></tr>`:""}`).join("")||`<tr><td colspan="8" class="empty">아직 들어온 학생이 없어요.</td></tr>`}
     </tbody></table></div>
     ${banTeacherHtml(studs)}
     <div class="t-sec"><h3>코인 직접 주기·빼기</h3>

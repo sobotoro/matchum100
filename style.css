@@ -949,3 +949,10 @@ input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and
 .ban-pick legend small{font-weight:400;color:var(--muted);margin-left:4px}
 .ban-st{min-height:36px}
 .ban-st.on{color:var(--pen);font-weight:700}
+.row-acts{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.ban-btn{color:var(--pen)}
+.ghost.ban-on{background:var(--pen);color:#fff;border-color:var(--pen)}
+.ban-form,.ban-bulk{display:flex;flex-direction:column;gap:10px;border:1.5px solid var(--pen);background:var(--pen-soft);border-radius:12px;padding:12px 14px}
+.ban-bulk{margin-top:4px}
+.primary.danger{background:var(--pen);border-color:var(--pen)}
+.ban-bulk .ghost.danger{border-color:var(--pen);color:var(--pen);font-weight:700}

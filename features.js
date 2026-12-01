@@ -297,6 +297,8 @@ function enhanceTeacher(){
       <label class="t-field" for="bWhy">이유<input type="text" id="bWhy" maxlength="30" placeholder="예: 모둠 활동 칭찬"></label>
     </div>
     <div class="actions"><button type="button" class="primary" id="bGive">모두에게 코인 반영</button></div>
+    <div class="ban-bulk"><b>⛔ 정지</b><div class="row2">${typeof banFieldsHtml==="function"?banFieldsHtml("bBan"):""}</div>
+      <div class="actions"><button type="button" class="ghost danger" id="bBanGo">선택한 ${n}명 정지</button>${[...bulkSel].some(k=>typeof banOn==="function"&&banOn(BAN[k]))?`<button type="button" class="ghost" id="bBanLift">선택한 학생 정지 풀기</button>`:""}</div></div>
     <div class="reset-grid">
       <button type="button" class="ghost" data-bop="quiz">오늘 퀴즈 다시 풀게 하기</button>
       <button type="button" class="ghost" data-bop="pw">비밀번호 초기화</button>
@@ -312,6 +314,8 @@ function enhanceTeacher(){
   if($("#bAll"))$("#bAll").onchange=e=>{keys.forEach(k=>e.target.checked?bulkSel.add(k):bulkSel.delete(k));renderTeacher()};
   tbl.querySelectorAll("[data-bsel]").forEach(c=>c.onchange=()=>{c.checked?bulkSel.add(c.dataset.bsel):bulkSel.delete(c.dataset.bsel);renderTeacher()});
   $("#bClear").onclick=()=>{bulkSel.clear();renderTeacher()};
+  if($("#bBanGo"))$("#bBanGo").onclick=()=>banApply([...bulkSel],"bBan",$("#bBanGo"),m,()=>{bulkMsg=banMsg});
+  if($("#bBanLift"))$("#bBanLift").onclick=()=>banLift([...bulkSel],$("#bBanLift"),m,()=>{bulkMsg=banMsg});
   const L=(up,k,text,amount)=>{up[`logs/${k}/${R("logs").push().key}`]={t:SV.TIMESTAMP,text,amount:r2(amount)}};
   $("#bGive").onclick=()=>{
     const a=r2(+$("#bAmt").value||0),why=$("#bWhy").value.trim()||"선생님";
