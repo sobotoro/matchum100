@@ -22,34 +22,34 @@
       },
       "students": {
         "$k": {
-          ".write": "auth != null && auth.token.email.beginsWith('s' + $k + '-') && newData.child('uid').val() === auth.uid && (!data.exists() || !data.child('uid').exists() || data.child('uid').val() === auth.uid)"
+          ".write": "auth != null && auth.token.email.beginsWith('s' + $k + '-') && newData.child('uid').val() === auth.uid && (!data.exists() || !data.child('uid').exists() || data.child('uid').val() === auth.uid) && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now)) && !(root.child('matchum/ban/' + $k + '/sc').val() === 'game' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now) && (newData.child('run/used').val() !== data.child('run/used').val() || newData.child('run/coin').val() !== data.child('run/coin').val() || newData.child('run/best').val() !== data.child('run/best').val() || newData.child('run/d').val() !== data.child('run/d').val()))"
         }
       },
       "logs": {
         "$k": {
           "$id": {
-            ".write": "auth != null && !data.exists() && auth.token.email.beginsWith('s' + $k + '-') && root.child('matchum/students/' + $k + '/uid').val() === auth.uid"
+            ".write": "auth != null && !data.exists() && auth.token.email.beginsWith('s' + $k + '-') && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
           }
         }
       },
       "purchases": {
         "$k": {
           "$id": {
-            ".write": "auth != null && auth.token.email.beginsWith('s' + $k + '-') && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && ((!data.exists() && newData.child('used').val() === false) || (data.exists() && data.child('kind').val() === 'lotto' && data.child('used').val() === false && newData.child('kind').val() === 'lotto' && newData.child('used').val() === true && newData.child('name').val() === data.child('name').val() && newData.child('price').val() === data.child('price').val()))"
+            ".write": "auth != null && auth.token.email.beginsWith('s' + $k + '-') && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && ((!data.exists() && newData.child('used').val() === false) || (data.exists() && data.child('kind').val() === 'lotto' && data.child('used').val() === false && newData.child('kind').val() === 'lotto' && newData.child('used').val() === true && newData.child('name').val() === data.child('name').val() && newData.child('price').val() === data.child('price').val())) && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
           }
         }
       },
       "board": {
         "posts": {
           "$id": {
-            ".write": "auth != null && root.child('matchum/config/boardOpen').val() !== false && !data.exists() && newData.exists() && !newData.child('notice').exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid",
+            ".write": "auth != null && root.child('matchum/config/boardOpen').val() !== false && !data.exists() && newData.exists() && !newData.child('notice').exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && !(root.child('matchum/ban/' + newData.child('k').val() + '/sc').val() === 'all' && (root.child('matchum/ban/' + newData.child('k').val() + '/until').val() === 0 || root.child('matchum/ban/' + newData.child('k').val() + '/until').val() > now))",
             ".validate": "newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 300"
           }
         },
         "comments": {
           "$pid": {
             "$cid": {
-              ".write": "auth != null && root.child('matchum/config/boardOpen').val() !== false && !data.exists() && newData.exists() && !newData.child('notice').exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid",
+              ".write": "auth != null && root.child('matchum/config/boardOpen').val() !== false && !data.exists() && newData.exists() && !newData.child('notice').exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && !(root.child('matchum/ban/' + newData.child('k').val() + '/sc').val() === 'all' && (root.child('matchum/ban/' + newData.child('k').val() + '/until').val() === 0 || root.child('matchum/ban/' + newData.child('k').val() + '/until').val() > now))",
               ".validate": "newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 150"
             }
           }
@@ -57,7 +57,7 @@
         "likes": {
           "$pid": {
             "$k": {
-              ".write": "auth != null && root.child('matchum/students/' + $k + '/uid').val() === auth.uid"
+              ".write": "auth != null && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
             }
           }
         }
@@ -72,7 +72,7 @@
       "rooms": {
         "list": {
           "$rid": {
-            ".write": "auth != null && root.child('matchum/config/roomOn').val() !== false && !data.exists() && newData.exists() && !newData.child('closed').exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid",
+            ".write": "auth != null && root.child('matchum/config/roomOn').val() !== false && !data.exists() && newData.exists() && !newData.child('closed').exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && !(root.child('matchum/ban/' + newData.child('k').val() + '/sc').val() === 'all' && (root.child('matchum/ban/' + newData.child('k').val() + '/until').val() === 0 || root.child('matchum/ban/' + newData.child('k').val() + '/until').val() > now))",
             ".validate": "newData.child('title').isString() && newData.child('title').val().length >= 1 && newData.child('title').val().length <= 40 && newData.child('k').isString()",
             "closed": {
               ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/students/' + root.child('matchum/rooms/list/' + $rid + '/k').val() + '/uid').val() === auth.uid"
@@ -89,7 +89,7 @@
         "msgs": {
           "$rid": {
             "$mid": {
-              ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/config/roomOn').val() !== false && root.child('matchum/rooms/list/' + $rid + '/title').exists() && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && root.child('matchum/rooms/mute/' + newData.child('k').val()).val() !== true && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid",
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/config/roomOn').val() !== false && root.child('matchum/rooms/list/' + $rid + '/title').exists() && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && root.child('matchum/rooms/mute/' + newData.child('k').val()).val() !== true && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && !(root.child('matchum/ban/' + newData.child('k').val() + '/sc').val() === 'all' && (root.child('matchum/ban/' + newData.child('k').val() + '/until').val() === 0 || root.child('matchum/ban/' + newData.child('k').val() + '/until').val() > now))",
               ".validate": "newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 200"
             }
           }
@@ -97,14 +97,14 @@
         "members": {
           "$rid": {
             "$k": {
-              ".write": "auth != null && newData.exists() && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !root.child('matchum/rooms/list/' + $rid + '/closed').exists()"
+              ".write": "auth != null && newData.exists() && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
             }
           }
         },
         "votes": {
           "$rid": {
             "$k": {
-              ".write": "auth != null && newData.exists() && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && root.child('matchum/rooms/list/' + $rid + '/opts/' + newData.val()).exists()"
+              ".write": "auth != null && newData.exists() && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && root.child('matchum/rooms/list/' + $rid + '/opts/' + newData.val()).exists() && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
             }
           }
         },
@@ -112,7 +112,7 @@
           "$rid": {
             "$mid": {
               "$k": {
-                ".write": "auth != null && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !root.child('matchum/rooms/list/' + $rid + '/closed').exists()"
+                ".write": "auth != null && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
               }
             }
           }
@@ -121,13 +121,13 @@
       "race": {
         "p": {
           "$k": {
-            ".write": "auth != null && auth.token.email.beginsWith('s' + $k + '-') && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && (!newData.exists() || newData.child('rid').val() === root.child('matchum/race/state/rid').val())"
+            ".write": "auth != null && auth.token.email.beginsWith('s' + $k + '-') && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && (!newData.exists() || newData.child('rid').val() === root.child('matchum/race/state/rid').val()) && !(root.child('matchum/ban/' + $k + '/sc').exists() && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))"
           }
         }
       },
       "rblob": {
         "$mid": {
-          ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && root.child('matchum/config/roomOn').val() !== false && root.child('matchum/rooms/list/' + newData.child('rid').val() + '/title').exists() && !root.child('matchum/rooms/list/' + newData.child('rid').val() + '/closed').exists() && root.child('matchum/rooms/mute/' + newData.child('k').val()).val() !== true && ((newData.child('kind').val() === 'img' && root.child('matchum/config/roomPhoto').val() !== false) || (newData.child('kind').val() === 'vid' && root.child('matchum/config/roomVideo').val() !== false))",
+          ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && root.child('matchum/config/roomOn').val() !== false && root.child('matchum/rooms/list/' + newData.child('rid').val() + '/title').exists() && !root.child('matchum/rooms/list/' + newData.child('rid').val() + '/closed').exists() && root.child('matchum/rooms/mute/' + newData.child('k').val()).val() !== true && ((newData.child('kind').val() === 'img' && root.child('matchum/config/roomPhoto').val() !== false) || (newData.child('kind').val() === 'vid' && root.child('matchum/config/roomVideo').val() !== false)) && !(root.child('matchum/ban/' + newData.child('k').val() + '/sc').val() === 'all' && (root.child('matchum/ban/' + newData.child('k').val() + '/until').val() === 0 || root.child('matchum/ban/' + newData.child('k').val() + '/until').val() > now))",
           ".validate": "newData.hasChildren(['k', 'rid', 'kind', 'mime', 'c'])",
           "k": {
             ".validate": "newData.isString()"
@@ -154,7 +154,7 @@
       "rmeta": {
         "$rid": {
           "$mid": {
-            ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && root.child('matchum/rblob/' + $mid + '/k').val() === newData.child('k').val() && root.child('matchum/rblob/' + $mid + '/rid').val() === $rid && root.child('matchum/rblob/' + $mid + '/kind').val() === newData.child('kind').val() && root.child('matchum/config/roomOn').val() !== false && root.child('matchum/rooms/list/' + $rid + '/title').exists() && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && root.child('matchum/rooms/mute/' + newData.child('k').val()).val() !== true && (root.child('matchum/config/roomReview').val() !== true || newData.child('ok').val() === false) && !newData.child('fl').exists()",
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('matchum/students/' + newData.child('k').val() + '/uid').val() === auth.uid && root.child('matchum/rblob/' + $mid + '/k').val() === newData.child('k').val() && root.child('matchum/rblob/' + $mid + '/rid').val() === $rid && root.child('matchum/rblob/' + $mid + '/kind').val() === newData.child('kind').val() && root.child('matchum/config/roomOn').val() !== false && root.child('matchum/rooms/list/' + $rid + '/title').exists() && !root.child('matchum/rooms/list/' + $rid + '/closed').exists() && root.child('matchum/rooms/mute/' + newData.child('k').val()).val() !== true && (root.child('matchum/config/roomReview').val() !== true || newData.child('ok').val() === false) && !newData.child('fl').exists() && !(root.child('matchum/ban/' + newData.child('k').val() + '/sc').val() === 'all' && (root.child('matchum/ban/' + newData.child('k').val() + '/until').val() === 0 || root.child('matchum/ban/' + newData.child('k').val() + '/until').val() > now))",
             ".validate": "newData.hasChildren(['k', 'kind', 'th'])",
             "kind": {
               ".validate": "newData.val() === 'img' || newData.val() === 'vid'"
@@ -170,7 +170,7 @@
             },
             "fl": {
               "$k": {
-                ".write": "auth != null && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && root.child('matchum/rmeta/' + $rid + '/' + $mid + '/kind').exists()",
+                ".write": "auth != null && root.child('matchum/students/' + $k + '/uid').val() === auth.uid && root.child('matchum/rmeta/' + $rid + '/' + $mid + '/kind').exists() && !(root.child('matchum/ban/' + $k + '/sc').val() === 'all' && (root.child('matchum/ban/' + $k + '/until').val() === 0 || root.child('matchum/ban/' + $k + '/until').val() > now))",
                 ".validate": "newData.isNumber()"
               }
             }

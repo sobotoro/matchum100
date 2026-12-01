@@ -14,7 +14,7 @@
    race/state         {rid, st lobby|run|end|off, seed, at 출발 시각(서버 ms), paid}   ← 선생님만
    race/p/학번         {rid, n 이름, x 위치, y, s 비틀, q 문제 푸는 중, pen 기록에 더할 벌점(예전 방식, 지금은 0), pw 문 앞에서 멈춘 벌점 초, ok 정답 수, done, tm 도착 시간}  ← 학생 자기 것만
    ========================================================= */
-const RUN_V="20261201a";
+const RUN_V="20261201b";
 const RUN_ATLAS_KEYS=["idle1","idle2","idle3","idle4","walk1","walk2","walk3","walk4","walk5","walk6","walk7","walk8","walk9","walk10","run1","run2","run3","run4","run5","run6","run7","run8","run9","run10","jump1","jump2","jump3","jump4","jump5","jump6","jump7","hurt1","hurt2","hurt3","hurt4","hurt5","hurt6","hurt7","hurt8","hurt9","hurt10","hurt11","hurt12","stop1","stop2","stop3","stop4","stop5","stop6","stop7","stop8","stop9","stop10","stop11"];
 const RUN_DEF={runOpen:true,runMax:3,runQuizT:1,runPerfT:1,runLock:true,runFrom:"09:00",runTo:"12:10",runCoin:2,runCoinMax:5,runGate:120,runPen:3,runPrize:"10,8,6,4,2",runLen:1000,runDiff:"normal",runSound:true,runBoardEp:0,runHill:3,runFork:250,runAuto:true,runAutoT:"08:45,12:45,15:00,18:00",runAutoLead:10,runAutoMin:5};
 let RACE={},RUN_OFF=0,runLoading=null,runStateSig="",runTMsg="";
@@ -54,6 +54,7 @@ function runAutoNext(){
 function runBlock(){
   const c=runCfg();
   if(!c.open)return "선생님이 게임을 닫아 두었어요.";
+  if(typeof banGame==="function"&&banGame())return "선생님이 잠시 달리기를 멈췄어요.";
   if(runLocked())return `수업 시간(${c.from}~${c.to})에는 게임을 쉬어요.`;
   if(!runQuizDone())return "오늘의 퀴즈를 끝내면 티켓이 생겨요!";
   if(+ME.quiz.below&&!(+runDay().used||0))return `오늘의 퀴즈가 기준 점수(${+ME.quiz.below}점)보다 낮아서 오늘은 티켓이 없어요. 내일 또 도전해요!`;
@@ -176,6 +177,8 @@ function renderRun(){
       .catch(()=>{const m=$("#runMount");if(m)m.innerHTML=`<p class="empty">게임을 불러오지 못했어요. 새로 고쳐 주세요.</p>`});
     return;
   }
+  if(typeof banGame==="function"&&banGame()){const b=myBan();if(window.RunGame&&RunGame.mounted)try{RunGame.unmount()}catch(_){}
+    v.innerHTML=`<article class="card ban-card"><p class="kind">⛔ 달리기 정지</p><h2>선생님이 잠시 달리기를 멈췄어요</h2>${b.why?`<p class="ban-why">선생님 말씀: <b>${esc(b.why)}</b></p>`:""}<p class="ban-until">🗓️ ${banUntilTxt(b)}</p><p class="t-help">혼자 연습과 대결 모두 쉬어요. 오늘의 퀴즈, 지갑·은행·주식은 그대로 쓸 수 있어요.</p></article>${runBoardCard()}`;runBoardDraw();return}
   if(window.RunGame&&RunGame.mounted&&v.querySelector(".rg-game")){runBoardDraw();RunGame.refresh();return}
   v.innerHTML=`<article class="card run-card">
     <div class="t-head"><h2>달리기</h2><span class="rstate on">🎫 오늘 남은 판 ${runLeft()} / ${runCfg().max}</span></div>

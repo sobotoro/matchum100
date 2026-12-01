@@ -31,6 +31,7 @@ document.getElementById("app").innerHTML=`
     ${NAV.map(([t,label,d])=>`<button type="button" data-tab="${t}" id="qtab-${t}" aria-label="${label}" title="${label}"${t==="teacher"?" hidden":""}>${navIco(d)}<span aria-hidden="true">${label}</span></button>`).join("")}
   </div></nav>
   <section class="view" id="view-login" hidden></section>
+  <section class="view" id="view-ban" hidden></section>
   <section class="view" id="view-quiz" hidden>
     <section class="tbanner" id="tbanner" hidden></section>
     <div class="notes" id="notes" hidden></div>
@@ -733,6 +734,67 @@ function showLogin(msg){
   });
 }
 
+/* ---------- 사용 정지 ----------
+   matchum/ban/학번 = {sc:"all"(사이트 전체)|"game"(달리기만), until:풀리는 시각(서버 ms, 0=선생님이 풀 때까지), why, t}
+   선생님만 쓸 수 있고, Firebase 규칙도 정지 중인 학생의 쓰기를 막아요(전체: 학생 기록·글·대화방, 게임: 달리기 판수·코인·대결). */
+let BAN={},banTimer=0;
+const banNow=()=>Date.now()+(typeof RUN_OFF==="number"?RUN_OFF:0);
+const banOn=b=>!!(b&&b.sc&&(!+b.until||+b.until>banNow()));
+const myBan=()=>role==="student"&&KEY?(banOn(BAN[KEY])?BAN[KEY]:null):null;
+const banAll=()=>{const b=myBan();return !!(b&&b.sc==="all")};
+const banGame=()=>{const b=myBan();return !!(b&&(b.sc==="game"||b.sc==="all"))};
+const banUntilTxt=b=>{if(!+b.until)return "선생님이 풀어 줄 때까지";const d=new Date(+b.until-1+9*3600e3),wd="일월화수목금토"[d.getUTCDay()];return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일(${wd})까지`};
+/* 기간 N일: 오늘을 1일로 쳐서 N일째 밤 12시(한국 시간)에 풀려요 */
+function banUntil(days){if(!days)return 0;const d=new Date(banNow()+9*3600e3);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+days)-9*3600e3}
+function banLive(){
+  clearTimeout(banTimer);
+  if(role==="student"){const b=BAN[KEY];if(b&&+b.until&&banOn(b))banTimer=setTimeout(banLive,Math.min(864e5,+b.until-banNow()+500));
+    if(banAll()){if(window.RunGame&&RunGame.mounted)try{RunGame.unmount()}catch(_){}renderBanScreen();return}
+    if(!$("#view-ban").hidden)$("#view-ban").hidden=true;
+    if(ME)showTab(current||"quiz");return}
+  if(role==="teacher"&&current==="teacher")rerender();
+}
+function renderBanScreen(){
+  const b=myBan();if(!b)return;
+  $("#tabs").hidden=true;const q=$("#qnav");if(q)q.hidden=true;VIEWS.forEach(x=>$("#view-"+x).hidden=true);
+  const v=$("#view-ban");v.hidden=false;
+  v.innerHTML=`<article class="card ban-card"><p class="kind">⛔ 사용 정지</p><h2>선생님이 잠시 사이트 사용을 멈췄어요</h2>
+    ${b.why?`<p class="ban-why">선생님 말씀: <b>${esc(b.why)}</b></p>`:""}
+    <p class="ban-until">🗓️ ${banUntilTxt(b)}</p>
+    <p class="t-help">그동안 공책과 학습지로 공부해요. 지갑·은행·주식과 기록은 그대로 있어요. 은행 이자는 다시 들어오면 밀린 만큼 들어와요.</p></article>`;
+}
+let banMsg="",banPick=new Set();
+function banTeacherHtml(studs){
+  const on=studs.filter(([k])=>banOn(BAN[k]));
+  return `<div class="t-sec ban-sec" id="banSec"><h3>⛔ 사용 정지</h3>
+    <p class="t-help">고른 학생이 정해진 동안 사이트 전체 또는 달리기만 못 쓰게 해요. 기간이 끝나면 저절로 풀려요. 지갑·기록은 그대로예요.</p>
+    ${on.length?`<ul class="ban-list">${on.map(([k,s])=>{const b=BAN[k];return `<li><span><b>${esc(k)} ${esc(s.name)}</b> <span class="ban-sc ${b.sc}">${b.sc==="all"?"사이트 전체":"달리기만"}</span> <small>${banUntilTxt(b)}${b.why?` · ${esc(b.why)}`:""}</small></span><button type="button" class="ghost" data-unban="${esc(k)}">정지 풀기</button></li>`}).join("")}</ul>`:`<p class="empty">지금 정지된 학생이 없어요.</p>`}
+    <fieldset class="ban-pick"><legend>정지할 학생 고르기 <small>${banPick.size?`${banPick.size}명 골랐어요`:"여러 명 고를 수 있어요"}</small></legend>
+      ${studs.map(([k,s])=>`<label class="inline ban-st${banOn(BAN[k])?" on":""}"><input type="checkbox" data-banpick="${esc(k)}" ${banPick.has(k)?"checked":""}> ${esc(String(s.num||k.split("-").pop()))}번 ${esc(s.name)}</label>`).join("")||`<span class="empty">학생이 없어요.</span>`}
+    </fieldset>
+    <div class="row2">
+      <label class="t-field" for="banSc">범위<select id="banSc"><option value="all">사이트 전체 (로그인하면 정지 화면만)</option><option value="game">달리기만 (퀴즈·은행·주식은 그대로)</option></select></label>
+      <label class="t-field" for="banDays">기간<select id="banDays">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n===1?"1일 (오늘 하루)":n===2?"2일 (내일까지)":n===7?"7일 (1주일)":n+"일"}</option>`).join("")}<option value="0">선생님이 풀 때까지</option></select></label>
+      <label class="t-field" for="banWhy"><span class="tf-l">학생에게 보여 줄 이유 <small>선택</small></span><input type="text" id="banWhy" maxlength="40" placeholder="예: 종이 학습지 먼저 끝내고 와요"></label>
+    </div>
+    <div class="actions"><button type="button" class="primary" id="banGo">정지하기</button>${banPick.size?`<button type="button" class="ghost" id="banClr">고른 학생 지우기</button>`:""}</div>
+    <p class="msg" id="banMsg" role="status">${esc(banMsg)}</p></div>`;
+}
+function banBind(){
+  const sec=$("#banSec");if(!sec)return;const m=$("#banMsg");
+  sec.querySelectorAll("[data-banpick]").forEach(c=>c.onchange=()=>{const k=c.dataset.banpick;if(c.checked)banPick.add(k);else banPick.delete(k);const l=sec.querySelector("legend small");if(l)l.textContent=banPick.size?`${banPick.size}명 골랐어요`:"여러 명 고를 수 있어요"});
+  const clr=$("#banClr");if(clr)clr.onclick=()=>{banPick.clear();banMsg="";renderTeacher()};
+  $("#banGo").onclick=()=>{
+    const ks=[...banPick].filter(k=>STUDENTS[k]);if(!ks.length){m.className="msg err";m.textContent="정지할 학생을 골라 주세요.";return}
+    const sc=$("#banSc").value,days=+$("#banDays").value,why=$("#banWhy").value.trim().slice(0,40),until=banUntil(days);
+    const names=ks.map(k=>STUDENTS[k].name).join(", ");
+    if(!confirm(`${names} 학생을 ${sc==="all"?"사이트 전체":"달리기만"} ${days?days+"일":"선생님이 풀 때까지"} 정지할까요?`))return;
+    act($("#banGo"),m,async()=>{const u={};ks.forEach(k=>u[k]={sc,until,why,t:SV.TIMESTAMP});await R("ban").update(u)})
+      .then(ok=>{if(ok){banMsg=`${names} 학생을 정지했어요 (${sc==="all"?"사이트 전체":"달리기만"}, ${banUntilTxt({until})}).`;banPick.clear();renderTeacher()}});
+  };
+  sec.querySelectorAll("[data-unban]").forEach(b=>b.onclick=()=>{const k=b.dataset.unban,n=(STUDENTS[k]||{}).name||k;
+    act(b,m,()=>R("ban/"+k).remove()).then(ok=>{if(ok){banMsg=`${n} 학생의 정지를 풀었어요.`;renderTeacher()}})});
+}
 /* ---------- 탭 ---------- */
 const TABS=["quiz","run","bank","stock","shop","class","board","rooms","me","teacher"];
 let current="quiz";
@@ -740,6 +802,8 @@ function allowedTabs(){return role==="teacher"?["quiz","run","stock","class","bo
 function showTab(t){
   if(!role){showLogin();return}
   if(role==="student"&&!ME)return;
+  if(banAll()){renderBanScreen();return}
+  {const vb=$("#view-ban");if(vb&&!vb.hidden)vb.hidden=true}
   const ok=allowedTabs();
   if(!ok.includes(t))t=role==="teacher"?"teacher":"quiz";
   current=t;$("#tabs").hidden=false;
@@ -1343,7 +1407,7 @@ function popShow(preview){
   $("#popOverlay").onkeydown=e=>{if(e.key==="Escape")close(false)};
   ($("#popGo")||$("#popOk")).focus();
 }
-function popCheck(){const p=popCfg();if(role==="student"&&ME&&p.on&&(+ME.popSeen||0)<p.ver&&popOpen!==p.ver)popShow(false);if(!p.on&&popOpen&&role==="student"){const el=$("#popOverlay");if(el)el.remove();popOpen=0}}
+function popCheck(){if(banAll())return;const p=popCfg();if(role==="student"&&ME&&p.on&&(+ME.popSeen||0)<p.ver&&popOpen!==p.ver)popShow(false);if(!p.on&&popOpen&&role==="student"){const el=$("#popOverlay");if(el)el.remove();popOpen=0}}
 let popMsg="";
 function popTeacherHtml(){
   const p=popCfg(),studs=Object.values(STUDENTS||{}),seen=studs.filter(s=>(+s.popSeen||0)>=p.ver),not=studs.filter(s=>(+s.popSeen||0)<p.ver).sort((a,b)=>(a.num||0)-(b.num||0));
@@ -1445,7 +1509,7 @@ function tSumBoard(){const c=CFG;return `${esc(c.className||"우리 반")} · ${
 function tSumSite(){const c=CFG;return `${esc(c.siteName||"CLASS LAB")} · 반 표시 ${esc(c.classTag||autoTag()||"자동")}${c.tagline?` · ${esc(c.tagline)}`:""}`}
 function tNavHtml(){
   const n=Object.values(ALLBUYS||{}).reduce((a,ps)=>a+Object.values(ps||{}).filter(p=>!p.used&&p.kind!=="lotto").length,0);
-  const L=[["popCard","📣","알림 팝업"],["tSetCard","⚙️","설정"],["tGiveCard","🎁",`건네줄 물건${n?` <b>${n}</b>`:""}`],["bagReqCard","🎒","가방"],["tStudCard","👥","학생·코인"],["tShopCard","🛍️","상점"],["fundCard","🏦","반 기금"]];
+  const L=[["popCard","📣","알림 팝업"],["tSetCard","⚙️","설정"],["tGiveCard","🎁",`건네줄 물건${n?` <b>${n}</b>`:""}`],["bagReqCard","🎒","가방"],["tStudCard","👥","학생·코인"],["banSec","⛔",`사용 정지${Object.values(BAN||{}).filter(banOn).length?` <b>${Object.values(BAN||{}).filter(banOn).length}</b>`:""}`],["tShopCard","🛍️","상점"],["fundCard","🏦","반 기금"]];
   return `<nav class="t-nav" aria-label="선생님 화면 바로가기">${L.map(([id,i,t])=>`<button type="button" class="ghost" data-jump="${id}"><span aria-hidden="true">${i}</span> ${t}</button>`).join("")}</nav>`;
 }
 function tNavBind(root){root.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const el=document.getElementById(b.dataset.jump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
@@ -1505,8 +1569,9 @@ function renderTeacher(){
   <article class="card" id="tStudCard">
     <h3>👥 학생 (${studs.length}명)</h3>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>지갑</th><th>은행</th><th>주식</th><th>퀴즈</th><th>오늘</th><th></th></tr></thead><tbody>
-    ${studs.map(([k,s])=>`<tr class="${k===selKey?"picked":""}"><td>${esc(k)}</td><td>${esc(s.name)}${timeX(s)!==1?` <small class="tx">${timeX(s)?`⏱×${timeX(s)}`:"⏱없음"}</small>`:""}</td><td>${fmt(s.wallet)}</td><td>${fmt(s.bank)}</td><td>${fmt(valueOf(s))}</td><td>${+s.qCount||0}회</td><td>${s.quiz&&s.quiz.date===today()?(s.quiz.state==="완료"?`${s.quiz.right}/${s.quiz.total}`:"푸는 중"):"-"}</td><td><button type="button" class="ghost" data-pick="${esc(k)}" aria-expanded="${k===selKey}">${k===selKey?"접기 ▲":"수정·리셋"}</button></td></tr>${k===selKey?`<tr class="edit-row"><td colspan="8">${editHtml(k,s)}</td></tr>`:""}`).join("")||`<tr><td colspan="8" class="empty">아직 들어온 학생이 없어요.</td></tr>`}
+    ${studs.map(([k,s])=>`<tr class="${k===selKey?"picked":""}"><td>${esc(k)}</td><td>${esc(s.name)}${banOn(BAN[k])?` <small class="ban-b">⛔ ${BAN[k].sc==="all"?"전체":"달리기"}</small>`:""}${timeX(s)!==1?` <small class="tx">${timeX(s)?`⏱×${timeX(s)}`:"⏱없음"}</small>`:""}</td><td>${fmt(s.wallet)}</td><td>${fmt(s.bank)}</td><td>${fmt(valueOf(s))}</td><td>${+s.qCount||0}회</td><td>${s.quiz&&s.quiz.date===today()?(s.quiz.state==="완료"?`${s.quiz.right}/${s.quiz.total}`:"푸는 중"):"-"}</td><td><button type="button" class="ghost" data-pick="${esc(k)}" aria-expanded="${k===selKey}">${k===selKey?"접기 ▲":"수정·리셋"}</button></td></tr>${k===selKey?`<tr class="edit-row"><td colspan="8">${editHtml(k,s)}</td></tr>`:""}`).join("")||`<tr><td colspan="8" class="empty">아직 들어온 학생이 없어요.</td></tr>`}
     </tbody></table></div>
+    ${banTeacherHtml(studs)}
     <div class="t-sec"><h3>코인 직접 주기·빼기</h3>
       <div class="row2">
         <label class="t-field" for="gWho">학생${sel("gWho",studs.map(([k,s])=>[k,`${k} ${s.name}`]),"")}</label>
@@ -1519,7 +1584,7 @@ function renderTeacher(){
   </article>
   ${fundTeacherHtml()}
   <article class="card"><h3>주가</h3><p class="t-help">지금 시세: ${esc(MARKET.label||"정보 없음")}. 구글 Apps Script(CLASS LAB 주가 갱신)가 평일 장중 10분마다 네이버 시세를 가져와 Firebase에 넣어요. GitHub도 예비로 시세 파일을 올려요. 둘 중 더 새 시세를 써요. 선생님 컴퓨터가 꺼져 있어도 돌아가요.</p></article>`;
-  tGrpBind($("#view-teacher"));tNavBind($("#view-teacher"));tDirtyBind($("#tSetCard"),$("#cBar"),$("#cMsg"));
+  tGrpBind($("#view-teacher"));tNavBind($("#view-teacher"));banBind();tDirtyBind($("#tSetCard"),$("#cBar"),$("#cMsg"));
   $("#tSetCard").addEventListener("input",()=>{tMsgTxt=""});$("#tSetCard").addEventListener("change",()=>{tMsgTxt=""});   // '저장했어요'는 다음에 고칠 때까지 남겨요
   $("#cSave").onclick=()=>{
     const v={feeRate:r2(clampN($("#cFeeRate").value,0,10)),feeMin:r2(clampN($("#cFeeMin").value,0,1e6)),shortDays:+$("#cShortDays").value||0,shortRate:r2(clampN($("#cShortRate").value,0,10)),...subjSave(),sRange:$("#cSRange").value.trim()||"1-25",sTimer:+$("#cSTimer").value||0,range:$("#cRange").value.trim()||"1-25",count:+$("#cCount").value,reviewPct:+$("#cReview").value,type:$("#cType").value,random:$("#cRandom").value==="1",note:$("#cNote").value.trim().slice(0,80),timer:+$("#cTimer").value||0,fastBonus:Math.max(0,Math.round(+$("#cFastB").value||0)),fastSec:+$("#cFastS").value||5,
@@ -1653,6 +1718,7 @@ function setupData(user){
   on(R("config"),s=>{CFG={...DEF_CFG,...(s.val()||{})};renderBrand();rerender();popCheck()});
   on(R("shop"),s=>{SHOP=s.exists()?s.val():DEF_SHOP;if(role==="teacher"&&current==="teacher"&&!typing())TSHOP=null;rerender()});
   on(R("students"),s=>{STUDENTS=s.val()||{};renderBrand();if(typeof runBoardLive==="function")try{runBoardLive()}catch(_){}if(role==="student"){const mine=STUDENTS[KEY];if(mine){const first=!ME;ME=mine;renderMe();if(first){payInterest();showTab(location.hash.slice(1)||"quiz")}else rerender();popCheck()}}else rerender()});
+  on(role==="student"?R("ban/"+KEY):R("ban"),s=>{const v=s.val();BAN=role==="student"?(v?{[KEY]:v}:{}):(v||{});banLive()});
   if(role==="student"){
     on(R("logs/"+KEY).limitToLast(25),s=>{LOGS=Object.values(s.val()||{}).sort((a,b)=>b.t-a.t);renderBell();if(current==="bank")rerender()});
     on(R("purchases/"+KEY),s=>{BUYS=Object.entries(s.val()||{}).map(([id,v])=>({id,...v})).sort((a,b)=>b.t-a.t);renderBell();if(current==="shop")rerender()});
@@ -1672,7 +1738,7 @@ function boot(){
   firebase.initializeApp(fc);db=firebase.database();auth=firebase.auth();SV=firebase.database.ServerValue;
   $("#view-login").hidden=false;$("#view-login").innerHTML=`<article class="card"><p class="kind">불러오는 중</p><h2>우리 반 기록을 가져오고 있어요…</h2></article>`;
   auth.onAuthStateChanged(user=>{
-    offAll();ME=null;Q=null;STUDENTS={};FUND={};{const el=document.getElementById("popOverlay");if(el)el.remove();popOpen=0}bellOpen=false;TSEEN=0;LOGS=[];BUYS=[];TSHOP=null;if(typeof roomsLive==="function"){ROOMS={};openRoom=null;roomMake=false;RSEEN=null;roomLastSend=0}
+    offAll();BAN={};clearTimeout(banTimer);{const vb=$("#view-ban");if(vb){vb.hidden=true;vb.innerHTML=""}}ME=null;Q=null;STUDENTS={};FUND={};{const el=document.getElementById("popOverlay");if(el)el.remove();popOpen=0}bellOpen=false;TSEEN=0;LOGS=[];BUYS=[];TSHOP=null;if(typeof roomsLive==="function"){ROOMS={};openRoom=null;roomMake=false;RSEEN=null;roomLastSend=0}
     if(!user){role=null;KEY=null;renderMe();showLogin();return}
     if((user.email||"").toLowerCase()===TEACHER()){role="teacher";KEY=null;renderMe();setupData(user);showTab(location.hash.slice(1)||"teacher");return}
     const k=keyOfEmail(user.email);
