@@ -65,7 +65,8 @@ function arTick_() {
   // 3) 대기실 열기: 출발 lead분 전부터 1분 전까지, 대결이 없거나 끝난 상태일 때만
   const open = slots.find(x => Date.now() >= x.startAt - c.lead * 60e3 && Date.now() < x.startAt - 60e3);
   if (!open || props.getProperty('arOpened') === open.id) return;   // 선생님이 닫은 자동 대기실은 다시 열지 않아요
-  if (s.rid && (s.st === 'lobby' || s.st === 'run')) { console.log(open.hm + ' 선생님 대결이 열려 있어 건너뜀'); props.setProperty('arOpened', open.id); return; }
+  if (s.rid && (s.st === 'lobby' || s.st === 'run') && !arStale_(s)) { console.log(open.hm + ' 선생님 대결이 열려 있어 건너뜀'); props.setProperty('arOpened', open.id); return; }
+  if (s.rid && (s.st === 'lobby' || s.st === 'run')) console.log(open.hm + ' 오래 열려 있던 대결(' + s.st + ', ' + Utilities.formatDate(new Date(+s.t || +s.at || 0), 'Asia/Seoul', 'M/d HH:mm') + ')을 닫고 자동 대결을 열어요');
   const rid = 'auto' + open.id.replace(/\D/g, '');
   const lobby = { rid: rid, st: 'lobby', seed: Math.floor(Math.random() * 1e9), len: c.len, hill: c.hill, fork: c.fork, t: { '.sv': 'timestamp' },
     auto: { slot: open.id, hm: open.hm, startAt: open.startAt, min: c.min } };
@@ -109,6 +110,13 @@ function arAddWallet_(k, coin) {
 function arPlayers_(rid) {
   const p = arGet_('/race/p').val || {};
   return Object.keys(p).filter(k => p[k] && p[k].rid === rid).map(k => ({ k: k, done: !!p[k].done, tm: +p[k].tm || 0, pen: +p[k].pen || 0 }));
+}
+/** 잊고 닫지 않은 대결: 대기실은 20분 넘게, 달리는 중은 제한 시간 + 5분이 지나면 끝난 것으로 봐요 */
+function arStale_(s) {
+  const now = Date.now();
+  if (s.st === 'lobby') return +s.t > 0 && now - +s.t > 20 * 60e3;
+  if (s.st === 'run') return now > (+s.at || 0) + arMaxMs_(s.len) + 5 * 60e3;
+  return true;
 }
 function arMaxMs_(len) { return (Math.max(200, +len || 1000) / 1000) * 150e3 + 90e3; }
 
